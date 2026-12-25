@@ -588,8 +588,8 @@ function PixelWeather({
           slider.setAttribute("aria-valuetext", words)
         }
         const wide = CW * box.cell
-        const edge = wide * 0.095
-        label.style.transform = `translateX(${clamp(hourToCell(h) * box.cell, edge, wide - edge)}px)`
+        const edge = label.offsetWidth / 2 + wide * 0.025
+        label.style.transform = `translateX(${clamp(hourToCell(h) * box.cell, edge, wide - edge)}px) translateX(-50%)`
       } else if (label?.textContent && slider) {
         // Back to waiting: the old hour says nothing about the new forecast.
         said = label.textContent = ""
@@ -812,7 +812,7 @@ function PixelWeather({
           >
             <div
               ref={hourRef}
-              className="absolute left-0 -ml-[10cqw] w-[20cqw] text-center whitespace-nowrap tabular-nums will-change-transform"
+              className="absolute left-0 w-max text-center whitespace-nowrap tabular-nums will-change-transform"
               style={{ top: `calc(${cq(18)} - 0.66em)`, fontSize: cq(18, 13), lineHeight: 1.33 }}
             />
             {AXIS.filter((h) => h <= day.last).map((h) => (
