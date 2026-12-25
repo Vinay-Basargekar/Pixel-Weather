@@ -47,6 +47,12 @@ body { margin: 0; }
   gap: .35rem;
 }
 
+/* The settings tray occupies the same space as the hover controls. */
+body:has(.settings:popover-open) .card-actions {
+  visibility: hidden;
+  pointer-events: none;
+}
+
 .card-actions button {
   display: grid;
   place-items: center;
