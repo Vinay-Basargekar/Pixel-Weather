@@ -19,6 +19,7 @@ final class PixelWeatherApp: NSObject, NSApplicationDelegate, NSWindowDelegate, 
     private var loginItem: NSMenuItem!
     private var paletteItems: [NSMenuItem] = []
     private var settingsOpen = false
+    private var settingsOriginalFrame: NSRect?
     private let wallpaper = WallpaperTheme()
     private var appearance: WeatherAppearance?
     private var previewingColor = false
@@ -66,6 +67,7 @@ final class PixelWeatherApp: NSObject, NSApplicationDelegate, NSWindowDelegate, 
         content = WeatherContent(frame: panel.contentView?.bounds ?? .zero)
         content.hoverChanged = { [weak self] in self?.updatePlacementHandles() }
         webView = WeatherWebView(frame: content.bounds, configuration: configuration)
+        webView.setValue(false, forKey: "drawsBackground")
         webView.autoresizingMask = [.width, .height]
         webView.navigationDelegate = self
         content.addSubview(webView)
@@ -143,6 +145,21 @@ final class PixelWeatherApp: NSObject, NSApplicationDelegate, NSWindowDelegate, 
 
     private func setSettingsOpen(_ open: Bool) {
         settingsOpen = open
+        if open && settingsOriginalFrame == nil {
+            let original = panel.frame
+            settingsOriginalFrame = original
+            let screen = panel.screen?.visibleFrame ?? NSScreen.main?.visibleFrame ?? original
+            let extra = min(280, max(0, screen.width - original.width))
+            var expanded = original
+            expanded.size.width += extra
+            expanded.origin.x = min(original.minX, screen.maxX - expanded.width)
+            webView.evaluateJavaScript("document.documentElement.style.setProperty('--scene-width', '\(Int(original.width))px'); document.body.classList.add('settings-open');")
+            panel.setFrame(expanded, display: true)
+        } else if !open, let original = settingsOriginalFrame {
+            settingsOriginalFrame = nil
+            panel.setFrame(original, display: true)
+            webView.evaluateJavaScript("document.body.classList.remove('settings-open'); document.documentElement.style.removeProperty('--scene-width');")
+        }
         content.clearHover()
         updateLayer()
         if open && panel.isVisible {

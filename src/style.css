@@ -99,6 +99,16 @@ body:has(.settings:popover-open) .card-actions {
   font-size: .72rem;
 }
 
+:root:has(body.settings-open) { background: transparent; }
+body.settings-open .widget { width: var(--scene-width); }
+body.settings-open .settings {
+  inset: 0 .45rem 0 calc(var(--scene-width) + .45rem);
+  width: auto;
+  height: max-content;
+  max-height: 95dvh;
+  margin: auto 0;
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .settings:popover-open { animation: settings-in 125ms ease-out; }
   @keyframes settings-in {
