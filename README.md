@@ -2,7 +2,9 @@
 
 An animated weather widget for your Mac desktop. It shows live local conditions and lets you explore the day hour by hour.
 
-![Pixel Weather on a Mac desktop](assets/pixel-weather-desktop.png)
+![Pixel Weather animating from morning to evening](assets/pixel-weather-day.gif)
+
+*Animation preview with sample conditions.*
 
 ## Features
 
