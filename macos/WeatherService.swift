@@ -44,12 +44,15 @@ private struct PostalResponse: Decodable {
 }
 
 private struct PostOffice: Decodable {
+    let name: String?
     let district: String?
     let state: String?
     let block: String?
+    let deliveryStatus: String?
 
     enum CodingKeys: String, CodingKey {
-        case district = "District", state = "State", block = "Block"
+        case name = "Name", district = "District", state = "State", block = "Block"
+        case deliveryStatus = "DeliveryStatus"
     }
 }
 
@@ -116,11 +119,13 @@ enum WeatherService {
         guard let officesInDistrict = districts.max(by: { $0.value.count < $1.value.count })?.value,
               let office = officesInDistrict.first, let state = office.state?.lowercased() else { return nil }
 
-        // When the geocoder has no entry for the PIN itself, use its town or district.
+        // Prefer a delivery post office's locality before the district center.
         var searched = Set<String>()
-        for candidate in [office.district, office.block].compactMap({ $0 }) {
+        let localities = officesInDistrict.filter { $0.deliveryStatus == "Delivery" }.compactMap(\.name)
+        for candidate in localities + [office.block, office.district].compactMap({ $0 }) {
             let clean = candidate.trimmingCharacters(in: .whitespacesAndNewlines)
-                .replacingOccurrences(of: #"\s+(urban|city)$"#, with: "", options: [.regularExpression, .caseInsensitive])
+                .replacingOccurrences(of: #"\s+(cantt|cantonment|urban|city|s\.?o\.?|b\.?o\.?|h\.?o\.?)$"#,
+                                      with: "", options: [.regularExpression, .caseInsensitive])
             let name = currentNames[clean.lowercased()] ?? clean
             guard !name.isEmpty, name != "NA", searched.insert(name).inserted else { continue }
             let towns = try await locate(name, country: "IN")

@@ -15,6 +15,8 @@ An animated weather widget for your Mac desktop. It shows live local conditions 
 - Menu bar controls and optional launch at login
 - No local web server
 
+The temperature is Open-Meteo's current local model estimate, refreshed every five minutes. It may differ from another weather service's reading.
+
 ## Built with
 
 Swift and AppKit for the macOS utility, plus TypeScript, React, and WebKit for the animated widget. Requires macOS 14 or later. Node.js is needed to build, not to run the app.

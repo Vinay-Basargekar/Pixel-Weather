@@ -125,7 +125,8 @@ export async function fetchForecast(place: Place, signal: AbortSignal): Promise<
     }
   })
   if (data.current.time.startsWith(date)) {
-    add(Number(data.current.time.slice(11, 13)), data.current.temperature_2m, data.current.weather_code)
+    // Now uses the provider's current value, rather than the older hourly value.
+    add(localClock(data.timezone, Date.now()).hour, data.current.temperature_2m, data.current.weather_code)
   }
   if (dayIndex < 0 || !hours.size) throw new Error("Today's forecast is unavailable. Please try again.")
 

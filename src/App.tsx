@@ -46,7 +46,7 @@ function useForecast(place: Place, now: number) {
       if (!document.hidden && Date.now() - updated >= 60_000) update()
     }
     update()
-    const interval = window.setInterval(update, 15 * 60_000)
+    const interval = window.setInterval(update, 5 * 60_000)
     document.addEventListener("visibilitychange", wake)
     return () => {
       controller?.abort()
