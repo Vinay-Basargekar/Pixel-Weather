@@ -153,16 +153,16 @@ final class PixelWeatherApp: NSObject, NSApplicationDelegate, NSWindowDelegate, 
             let original = panel.frame
             settingsOriginalFrame = original
             let screen = panel.screen?.visibleFrame ?? NSScreen.main?.visibleFrame ?? original
-            let extra = min(280, max(0, screen.width - original.width))
+            let extra = min(290, max(0, screen.height - original.height))
             var expanded = original
-            expanded.size.width += extra
-            expanded.origin.x = min(original.minX, screen.maxX - expanded.width)
-            webView.evaluateJavaScript("document.documentElement.style.setProperty('--scene-width', '\(Int(original.width))px'); document.body.classList.add('settings-open');")
+            expanded.size.height += extra
+            expanded.origin.y = max(screen.minY, original.minY - extra)
+            webView.evaluateJavaScript("document.documentElement.style.setProperty('--scene-height', '\(Int(original.height))px'); document.body.classList.add('settings-open');")
             panel.setFrame(expanded, display: true)
         } else if !open, let original = settingsOriginalFrame {
             settingsOriginalFrame = nil
             panel.setFrame(original, display: true)
-            webView.evaluateJavaScript("document.body.classList.remove('settings-open'); document.documentElement.style.removeProperty('--scene-width');")
+            webView.evaluateJavaScript("document.body.classList.remove('settings-open'); document.documentElement.style.removeProperty('--scene-height');")
         }
         content.clearHover()
         updateLayer()

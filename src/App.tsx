@@ -241,9 +241,10 @@ function WeatherSettings({ onPick, preview, onNow, appearance }: {
               previewTint(wheelColor(hue))
             }}
             onBlur={() => { previewTint(); setWheelHex(undefined) }}>
-            <span className="color-wheel-center">Drag to choose</span>
+            <span className="color-wheel-marker" aria-hidden="true" />
+            <span className="color-wheel-center" aria-hidden="true" />
           </div>
-          <p>Move around the wheel to preview. Release to save.</p>
+          <p>Drag to preview · release to apply</p>
         </div>}
       </div>
     </>
