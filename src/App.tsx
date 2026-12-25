@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from "react"
+import { useEffect, useRef, useState, type CSSProperties, type FormEvent, type PointerEvent } from "react"
 import { PixelWeather } from "./components/ui/chatcn/pixel-weather"
 import {
   fetchForecast, localClock, samePlace, savePlace, searchPlaces, setSettingsOpen, setTheme, previewColor, themes,
@@ -13,6 +13,15 @@ function loadPlace(): Place {
   const place = window.pixelWeatherSavedPlace
   if (place?.name && Number.isFinite(place.latitude) && Number.isFinite(place.longitude)) return place
   return starterPlace
+}
+
+function wheelColor(hue: number) {
+  const channel = (offset: number) => {
+    const k = (offset + hue / 30) % 12
+    const value = .5 - .375 * Math.max(-1, Math.min(k - 3, 9 - k, 1))
+    return Math.round(value * 255).toString(16).padStart(2, "0")
+  }
+  return `#${channel(0)}${channel(8)}${channel(4)}`
 }
 
 function useForecast(place: Place, now: number) {
@@ -79,8 +88,22 @@ function WeatherSettings({ onPick, preview, onNow, appearance }: {
   const [busy, setBusy] = useState(false)
   const [open, setOpen] = useState(false)
   const [colorsOpen, setColorsOpen] = useState(false)
-  const colors = ["#ef4025", "#f59b23", "#e5d632", "#55bb45", "#21c9b4", "#268fc9", "#475ee2", "#9154cb", "#d84ea8", "#ad7950", "#aaaaaa", "#333333"]
+  const [wheelHue, setWheelHue] = useState(appearance.hue ?? 0)
+  const [wheelHex, setWheelHex] = useState<string>()
   const previewTint = (hex?: string) => { void previewColor(hex).catch(() => {}) }
+  const colorAt = (event: PointerEvent<HTMLDivElement>) => {
+    const box = event.currentTarget.getBoundingClientRect()
+    const x = event.clientX - box.left - box.width / 2
+    const y = event.clientY - box.top - box.height / 2
+    const hue = (Math.atan2(x, -y) * 180 / Math.PI + 360) % 360
+    const hex = wheelColor(hue)
+    if (!wheelHex || Math.round(hue) !== Math.round(wheelHue)) {
+      setWheelHue(hue)
+      setWheelHex(hex)
+      previewTint(hex)
+    }
+    return hex
+  }
   const selectTint = (hex: string) => {
     void setTheme("custom", hex).then(() => {
       previewTint()
@@ -201,14 +224,26 @@ function WeatherSettings({ onPick, preview, onNow, appearance }: {
           </button>
           <a href="https://open-meteo.com/" rel="noreferrer">Open-Meteo</a>
         </footer>
-        {colorsOpen && <div className="color-palette" onMouseLeave={() => previewTint()} onBlur={event => {
-          if (!event.currentTarget.contains(event.relatedTarget)) previewTint()
-        }}>
-          {colors.map(hex => <button type="button" key={hex} aria-label={`Preview color ${hex}`}
-            style={{ background: hex }} onMouseEnter={() => previewTint(hex)}
-            onFocus={() => previewTint(hex)} onClick={() => selectTint(hex)} />)}
-          <input type="color" aria-label="Choose any color" value={appearance.hex ?? "#59c8a8"}
-            onChange={event => selectTint(event.currentTarget.value)} />
+        {colorsOpen && <div className="color-wheel-wrap">
+          <div className="color-wheel" role="slider" tabIndex={0} aria-label="Widget color"
+            aria-valuemin={0} aria-valuemax={359} aria-valuenow={Math.round(wheelHue)}
+            style={{ "--wheel-angle": `${wheelHue}deg`, "--wheel-preview": wheelHex ?? appearance.hex ?? "#59c8a8" } as CSSProperties}
+            onPointerMove={colorAt}
+            onPointerDown={event => { event.currentTarget.setPointerCapture(event.pointerId); colorAt(event) }}
+            onPointerUp={event => { selectTint(colorAt(event)); event.currentTarget.releasePointerCapture(event.pointerId) }}
+            onPointerLeave={() => { previewTint(); setWheelHex(undefined) }}
+            onKeyDown={event => {
+              if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return
+              event.preventDefault()
+              const hue = (wheelHue + (event.key === "ArrowRight" ? 5 : 355)) % 360
+              setWheelHue(hue)
+              setWheelHex(wheelColor(hue))
+              previewTint(wheelColor(hue))
+            }}
+            onBlur={() => { previewTint(); setWheelHex(undefined) }}>
+            <span className="color-wheel-center">Drag to choose</span>
+          </div>
+          <p>Move around the wheel to preview. Release to save.</p>
         </div>}
       </div>
     </>

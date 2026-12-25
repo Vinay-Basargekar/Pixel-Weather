@@ -234,7 +234,7 @@ final class WeatherContent: NSView {
         super.init(frame: frame)
         wantsLayer = true
         layer?.masksToBounds = true
-        layer?.backgroundColor = NSColor(srgbRed: 0.063, green: 0.098, blue: 0.157, alpha: 1).cgColor
+        layer?.backgroundColor = NSColor.clear.cgColor
     }
 
     required init?(coder: NSCoder) { nil }

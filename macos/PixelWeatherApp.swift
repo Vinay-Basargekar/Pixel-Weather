@@ -88,7 +88,11 @@ final class PixelWeatherApp: NSObject, NSApplicationDelegate, NSWindowDelegate, 
     }
 
     func applicationWillTerminate(_ notification: Notification) {
-        panel?.storePlacement()
+        if let original = settingsOriginalFrame {
+            defaults.set(NSStringFromRect(original), forKey: "desktopWidgetFrame")
+        } else {
+            panel?.storePlacement()
+        }
         wallpaperTimer?.invalidate()
         hoverTimer?.invalidate()
     }
