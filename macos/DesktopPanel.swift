@@ -186,10 +186,10 @@ final class PlacementHandle: NSView {
     override func mouseUp(with event: NSEvent) {
         guard let session = drag else { return }
         drag = nil
+        session.finish(panel: panel)
         dragChanged?()
         grip.cursor.set()
         needsDisplay = true
-        session.finish(panel: panel)
     }
 
     override func draw(_ dirtyRect: NSRect) {

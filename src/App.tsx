@@ -234,7 +234,12 @@ export function App() {
 
   return (
     <main className="widget" aria-labelledby="widget-title"
-      style={{ "--tray-hue": appearance.hue ?? 238 } as CSSProperties}>
+      style={{
+        "--tray-hue": appearance.hue ?? 238,
+        "--widget-edge": appearance.edge === "light"
+          ? "oklch(.85 .045 var(--tray-hue))"
+          : appearance.edge === "dark" ? "oklch(.17 .025 var(--tray-hue))" : "transparent",
+      } as CSSProperties}>
       <h1 id="widget-title" className="sr-only">Pixel Weather</h1>
       <PixelWeather key={dayKey} location={place.name} hourly={today?.hourly}
         sunrise={today?.sunrise} sunset={today?.sunset}

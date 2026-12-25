@@ -34,6 +34,7 @@ export interface Appearance {
   mode: ThemeMode
   hue?: number
   hex?: string
+  edge?: "light" | "dark"
 }
 
 declare global {

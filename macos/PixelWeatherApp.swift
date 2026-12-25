@@ -80,7 +80,10 @@ final class PixelWeatherApp: NSObject, NSApplicationDelegate, NSWindowDelegate, 
     private func installPlacementHandles() {
         for grip in [PlacementGrip.move, .lowerLeft, .lowerRight] {
             let handle = PlacementHandle(grip: grip, panel: panel)
-            handle.dragChanged = { [weak self] in self?.updatePlacementHandles() }
+            handle.dragChanged = { [weak self, weak handle] in
+                self?.updatePlacementHandles()
+                if handle?.isDragging == false && self?.theme == .wallpaper { self?.refreshAppearance() }
+            }
             handle.isHidden = true
             handle.translatesAutoresizingMaskIntoConstraints = false
             content.addSubview(handle)
@@ -175,7 +178,8 @@ final class PixelWeatherApp: NSObject, NSApplicationDelegate, NSWindowDelegate, 
     }
 
     private func refreshAppearance(force: Bool = false) {
-        let next = wallpaper.appearance(for: theme, on: panel.screen ?? NSScreen.main, customHex: customHex)
+        let next = wallpaper.appearance(for: theme, on: panel.screen ?? NSScreen.main,
+                                        customHex: customHex, around: panel.frame)
         guard force || next != appearance else { return }
         appearance = next
         guard let data = try? JSONEncoder().encode(next), let json = String(data: data, encoding: .utf8) else { return }

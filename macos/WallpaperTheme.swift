@@ -47,10 +47,17 @@ struct WeatherAppearance: Codable, Equatable {
     let mode: WeatherTheme
     let hue: Double?
     let hex: String?
+    let edge: String?
 }
 
 @MainActor
 final class WallpaperTheme {
+    private struct Bitmap {
+        let width: Int
+        let height: Int
+        let pixels: [UInt8]
+    }
+
     private struct ImageVersion: Equatable {
         let url: URL
         let modified: Date?
@@ -58,13 +65,15 @@ final class WallpaperTheme {
 
     private var version: ImageVersion?
     private var imageHue: Double?
+    private var imageBitmap: Bitmap?
 
-    func appearance(for theme: WeatherTheme, on screen: NSScreen?, customHex: String) -> WeatherAppearance {
+    func appearance(for theme: WeatherTheme, on screen: NSScreen?, customHex: String,
+                    around frame: NSRect? = nil) -> WeatherAppearance {
         if theme == .custom {
-            return WeatherAppearance(mode: theme, hue: Self.artworkHue(for: customHex), hex: customHex)
+            return WeatherAppearance(mode: theme, hue: Self.artworkHue(for: customHex), hex: customHex, edge: nil)
         }
         guard theme == .wallpaper, let screen else {
-            return WeatherAppearance(mode: theme, hue: theme.hue, hex: customHex)
+            return WeatherAppearance(mode: theme, hue: theme.hue, hex: customHex, edge: nil)
         }
 
         let workspace = NSWorkspace.shared
@@ -72,18 +81,27 @@ final class WallpaperTheme {
             let newVersion = ImageVersion(url: url, modified: try? url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate)
             if newVersion != version {
                 version = newVersion
-                imageHue = Self.dominantHue(in: url)
+                imageBitmap = Self.bitmap(in: url, maxPixelSize: 192)
+                imageHue = imageBitmap.flatMap(Self.dominantHue)
             }
-            return WeatherAppearance(mode: theme, hue: imageHue.flatMap { WeatherTheme.contrasting(with: $0).hue }, hex: customHex)
+            let clipping = (workspace.desktopImageOptions(for: screen)?[.allowClipping] as? NSNumber)?.boolValue ?? true
+            let edge = frame.flatMap { area in
+                imageBitmap.flatMap { Self.edge(around: area, on: screen.frame, in: $0, clipping: clipping) }
+            }
+            return WeatherAppearance(mode: theme, hue: imageHue.flatMap { WeatherTheme.contrasting(with: $0).hue },
+                                     hex: customHex, edge: edge)
         }
 
         version = nil
         imageHue = nil
+        imageBitmap = nil
         let color = workspace.desktopImageOptions(for: screen)?[.fillColor] as? NSColor
         if let fill = color?.usingColorSpace(.sRGB), fill.saturationComponent > 0.15 {
-            return WeatherAppearance(mode: theme, hue: WeatherTheme.contrasting(with: fill.hueComponent * 360).hue, hex: customHex)
+            let luminance = Self.luminance(fill.redComponent, fill.greenComponent, fill.blueComponent)
+            return WeatherAppearance(mode: theme, hue: WeatherTheme.contrasting(with: fill.hueComponent * 360).hue,
+                                     hex: customHex, edge: Self.edge(for: [luminance]))
         }
-        return WeatherAppearance(mode: theme, hue: nil, hex: customHex)
+        return WeatherAppearance(mode: theme, hue: nil, hex: customHex, edge: nil)
     }
 
     static func validHex(_ value: String) -> Bool {
@@ -108,8 +126,12 @@ final class WallpaperTheme {
     }
 
     static func dominantHue(in url: URL) -> Double? {
+        bitmap(in: url, maxPixelSize: 48).flatMap(dominantHue)
+    }
+
+    private static func bitmap(in url: URL, maxPixelSize: Int) -> Bitmap? {
         let options = [kCGImageSourceCreateThumbnailFromImageAlways: true,
-                       kCGImageSourceThumbnailMaxPixelSize: 48] as CFDictionary
+                       kCGImageSourceThumbnailMaxPixelSize: maxPixelSize] as CFDictionary
         guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
               let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options) else { return nil }
         let width = image.width
@@ -123,8 +145,13 @@ final class WallpaperTheme {
             context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
             return true
         }
-        guard rendered else { return nil }
+        return rendered ? Bitmap(width: width, height: height, pixels: pixels) : nil
+    }
 
+    private static func dominantHue(_ image: Bitmap) -> Double? {
+        let width = image.width
+        let height = image.height
+        let pixels = image.pixels
         // A saturation-weighted histogram avoids averaging opposing colors to gray.
         var histogram = [Double](repeating: 0, count: 24)
         for offset in stride(from: 0, to: pixels.count, by: 4) where pixels[offset + 3] >= 230 {
@@ -145,5 +172,59 @@ final class WallpaperTheme {
         guard let bin = smoothed.indices.max(by: { smoothed[$0] < smoothed[$1] }),
               smoothed[bin] >= Double(width * height) * 0.015 else { return nil }
         return (Double(bin) + 0.5) * 15
+    }
+
+    private static func luminance(_ r: Double, _ g: Double, _ b: Double) -> Double {
+        func linear(_ value: Double) -> Double {
+            value <= 0.04045 ? value / 12.92 : pow((value + 0.055) / 1.055, 2.4)
+        }
+        return 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b)
+    }
+
+    private static func edge(for background: [Double]) -> String? {
+        guard !background.isEmpty else { return nil }
+        func weakestContrast(_ ink: Double) -> Double {
+            let contrasts = background.map { value in
+                (max(ink, value) + 0.05) / (min(ink, value) + 0.05)
+            }.sorted()
+            return contrasts[contrasts.count / 10]
+        }
+        // Keep a pale or deep edge in the artwork hue, whichever separates it
+        // from more of the nearby wallpaper. The two values approximate the CSS inks.
+        return weakestContrast(0.67) >= weakestContrast(0.015) ? "light" : "dark"
+    }
+
+    private static func edge(around frame: NSRect, on screen: NSRect,
+                             in image: Bitmap, clipping: Bool) -> String? {
+        let scaleX = screen.width / CGFloat(image.width)
+        let scaleY = screen.height / CGFloat(image.height)
+        let scale = clipping ? max(scaleX, scaleY) : min(scaleX, scaleY)
+        guard scale > 0 else { return nil }
+        let imageLeft = screen.minX + (screen.width - CGFloat(image.width) * scale) / 2
+        let imageTop = screen.minY + (screen.height + CGFloat(image.height) * scale) / 2
+        var values: [Double] = []
+
+        func sample(_ point: NSPoint) {
+            guard screen.contains(point) else { return }
+            let x = Int((point.x - imageLeft) / scale)
+            let y = Int((imageTop - point.y) / scale)
+            guard x >= 0, x < image.width, y >= 0, y < image.height else { return }
+            let index = (y * image.width + x) * 4
+            guard image.pixels[index + 3] >= 230 else { return }
+            values.append(luminance(Double(image.pixels[index]) / 255,
+                                    Double(image.pixels[index + 1]) / 255,
+                                    Double(image.pixels[index + 2]) / 255))
+        }
+
+        let step = max(8, min(frame.width, frame.height) / 16)
+        for x in stride(from: frame.minX, through: frame.maxX, by: step) {
+            sample(NSPoint(x: x, y: frame.maxY + 8))
+            sample(NSPoint(x: x, y: frame.minY - 8))
+        }
+        for y in stride(from: frame.minY, through: frame.maxY, by: step) {
+            sample(NSPoint(x: frame.minX - 8, y: y))
+            sample(NSPoint(x: frame.maxX + 8, y: y))
+        }
+        return edge(for: values)
     }
 }

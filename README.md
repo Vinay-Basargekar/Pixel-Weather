@@ -11,7 +11,7 @@ An animated weather widget for your Mac desktop. It shows live local conditions 
 - Live forecast with a draggable hourly timeline
 - Search by city or Indian PIN code
 - Borderless desktop panel with hover-to-show move and resize grips
-- Wallpaper-matched colors, presets, and a custom color picker
+- Wallpaper-matched colors with a locally contrasting edge, presets, and a custom color picker
 - Menu bar controls and optional launch at login
 - No local web server
 

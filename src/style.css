@@ -23,6 +23,20 @@ body { margin: 0; }
   max-width: none;
 }
 
+.widget [data-slot="pixel-weather-card"] {
+  isolation: isolate;
+}
+
+.widget [data-slot="pixel-weather-card"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  border: 1px solid var(--widget-edge, transparent);
+  border-radius: inherit;
+  pointer-events: none;
+}
+
 .card-actions {
   position: absolute;
   inset-block-end: 26%;
