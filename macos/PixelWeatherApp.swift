@@ -21,6 +21,7 @@ final class PixelWeatherApp: NSObject, NSApplicationDelegate, NSWindowDelegate, 
     private var settingsOpen = false
     private let wallpaper = WallpaperTheme()
     private var appearance: WeatherAppearance?
+    private var previewingColor = false
     private var wallpaperTimer: Timer?
     private var hoverTimer: Timer?
 
@@ -47,6 +48,19 @@ final class PixelWeatherApp: NSObject, NSApplicationDelegate, NSWindowDelegate, 
         let bridge = WeatherBridge(page: resource)
         bridge.settingsChanged = { [weak self] in self?.setSettingsOpen($0) }
         bridge.themeChanged = { [weak self] in self?.chooseTheme($0, hex: $1) }
+        bridge.themePreview = { [weak self] hex in
+            guard let self else { return }
+            self.previewingColor = hex != nil
+            if let hex {
+                let next = self.wallpaper.appearance(for: .custom, on: self.panel.screen ?? NSScreen.main,
+                                                     customHex: hex, around: self.panel.frame)
+                if let data = try? JSONEncoder().encode(next), let json = String(data: data, encoding: .utf8) {
+                    self.webView.evaluateJavaScript("window.pixelWeatherAppearance = \(json); window.dispatchEvent(new Event('pixel-weather-appearance'));")
+                }
+            } else {
+                self.refreshAppearance(force: true)
+            }
+        }
         bridge.configure(configuration)
 
         content = WeatherContent(frame: panel.contentView?.bounds ?? .zero)
@@ -170,7 +184,7 @@ final class PixelWeatherApp: NSObject, NSApplicationDelegate, NSWindowDelegate, 
     private func startWallpaperWatcher() {
         let timer = Timer(timeInterval: 4, repeats: true) { [weak self] _ in
             Task { @MainActor in
-                if self?.theme == .wallpaper { self?.refreshAppearance() }
+                if self?.theme == .wallpaper && self?.previewingColor == false { self?.refreshAppearance() }
             }
         }
         wallpaperTimer = timer

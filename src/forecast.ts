@@ -18,6 +18,7 @@ export interface Forecast {
 }
 
 type WeatherRequest =
+  | { action: "previewColor"; hex?: string }
   | { action: "places"; query: string }
   | { action: "forecast"; latitude: number; longitude: number }
   | { action: "savePlace"; place: Place }
@@ -101,6 +102,10 @@ export function setSettingsOpen(open: boolean) {
 
 export function setTheme(mode: ThemeMode, hex?: string) {
   return nativeRequest<boolean>({ action: "theme", mode, hex })
+}
+
+export function previewColor(hex?: string) {
+  return nativeRequest<boolean>({ action: "previewColor", hex })
 }
 
 export async function fetchForecast(place: Place, signal: AbortSignal): Promise<Forecast> {

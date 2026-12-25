@@ -8,6 +8,7 @@ final class WeatherBridge: NSObject, WKScriptMessageHandlerWithReply {
     private let placeKey = "weatherPlace"
     var settingsChanged: ((Bool) -> Void)?
     var themeChanged: ((WeatherTheme, String?) -> Void)?
+    var themePreview: ((String?) -> Void)?
 
     init(page: URL, defaults: UserDefaults = .standard) {
         self.page = page
@@ -40,6 +41,14 @@ final class WeatherBridge: NSObject, WKScriptMessageHandlerWithReply {
         }
 
         switch action {
+        case "previewColor":
+            let hex = request["hex"] as? String
+            guard hex == nil || WallpaperTheme.validHex(hex!) else {
+                replyHandler(nil, "Choose a valid color.")
+                return
+            }
+            themePreview?(hex)
+            replyHandler(true, nil)
         case "settings":
             guard let open = request["open"] as? Bool else {
                 replyHandler(nil, "Invalid settings state.")

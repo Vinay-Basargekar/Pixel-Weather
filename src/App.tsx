@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from "react"
 import { PixelWeather } from "./components/ui/chatcn/pixel-weather"
 import {
-  fetchForecast, localClock, samePlace, savePlace, searchPlaces, setSettingsOpen, setTheme, themes,
+  fetchForecast, localClock, samePlace, savePlace, searchPlaces, setSettingsOpen, setTheme, previewColor, themes,
   type Appearance, type Forecast, type Place, type ThemeMode,
 } from "./forecast"
 
@@ -78,6 +78,15 @@ function WeatherSettings({ onPick, preview, onNow, appearance }: {
   const [status, setStatus] = useState("")
   const [busy, setBusy] = useState(false)
   const [open, setOpen] = useState(false)
+  const [colorsOpen, setColorsOpen] = useState(false)
+  const colors = ["#ef4025", "#f59b23", "#e5d632", "#55bb45", "#21c9b4", "#268fc9", "#475ee2", "#9154cb", "#d84ea8", "#ad7950", "#aaaaaa", "#333333"]
+  const previewTint = (hex?: string) => { void previewColor(hex).catch(() => {}) }
+  const selectTint = (hex: string) => {
+    void setTheme("custom", hex).then(() => {
+      previewTint()
+      setColorsOpen(false)
+    }).catch(() => setStatus("Could not save the color."))
+  }
   const tray = useRef<HTMLDivElement>(null)
   const input = useRef<HTMLInputElement>(null)
   const searchVersion = useRef(0)
@@ -93,6 +102,8 @@ function WeatherSettings({ onPick, preview, onNow, appearance }: {
       if (visible) {
         input.current?.focus({ preventScroll: true })
       } else {
+        previewTint()
+        setColorsOpen(false)
         searchVersion.current += 1
         setResults([])
         setStatus("")
@@ -184,13 +195,21 @@ function WeatherSettings({ onPick, preview, onNow, appearance }: {
             onChange={event => { void setTheme(event.target.value as ThemeMode).catch(() => setStatus("Could not change the palette.")) }}>
             {themes.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
           </select>
-          <label className="custom-color" title="Choose a custom widget color">
-            <span className="sr-only">Custom widget color</span>
-            <input type="color" aria-label="Custom widget color" value={appearance.hex ?? "#59c8a8"}
-              onInput={event => { void setTheme("custom", event.currentTarget.value).catch(() => setStatus("Could not save the color.")) }} />
-          </label>
+          <button type="button" className="custom-color" aria-label="Choose a custom widget color"
+            aria-expanded={colorsOpen} onClick={() => { previewTint(); setColorsOpen(!colorsOpen) }}>
+            <span style={{ background: appearance.hex ?? "#59c8a8" }} />
+          </button>
           <a href="https://open-meteo.com/" rel="noreferrer">Open-Meteo</a>
         </footer>
+        {colorsOpen && <div className="color-palette" onMouseLeave={() => previewTint()} onBlur={event => {
+          if (!event.currentTarget.contains(event.relatedTarget)) previewTint()
+        }}>
+          {colors.map(hex => <button type="button" key={hex} aria-label={`Preview color ${hex}`}
+            style={{ background: hex }} onMouseEnter={() => previewTint(hex)}
+            onFocus={() => previewTint(hex)} onClick={() => selectTint(hex)} />)}
+          <input type="color" aria-label="Choose any color" value={appearance.hex ?? "#59c8a8"}
+            onChange={event => selectTint(event.currentTarget.value)} />
+        </div>}
       </div>
     </>
   )
