@@ -6,7 +6,7 @@ An animated weather widget for your Mac desktop. It shows live local conditions 
 
 [Download Pixel Weather 1.8.3 for macOS](downloads/Pixel-Weather-macOS-1.8.3-universal.zip?raw=1) for Apple silicon or Intel Macs running macOS 14 or later. Unzip it and move Pixel Weather.app to Applications.
 
-This build uses an ad hoc signature and has not been notarized by Apple. macOS may require you to approve opening it in System Settings > Privacy & Security.
+This build uses an ad hoc signature and has not been notarized by Apple. macOS may require you to approve opening it in System Settings > Privacy & Security > Scroll down under Security section and click Open Anyway.
 
 ![Pixel Weather animating from morning to evening](assets/pixel-weather-day.gif)
 
